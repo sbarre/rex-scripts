@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# rexplans — browse ~/Documents/Plans in a right-edge Rex pane.
+exec "$(dirname "$0")/rexfb" ~/Documents/Plans

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# rexpane [--keep-open] <top|bottom|left|right> <command...> — run a command in a pane pinned
+# along that edge of the current Rex tab, starting in $PWD. Example: rexpane left nano /etc/fstab
+# --keep-open (before or after the edge) keeps the pane open after the command ends, until Esc.
+# The command runs in an interactive $SHELL, so aliases and functions from your .zshrc work.
+# Several arguments are quoted one by one; a single argument is a command line, so shell
+# syntax works: rexpane bottom 'ls | wc -l'
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib/rex.sh"
+rex_require
+
+usage() { echo "usage: rexpane [--keep-open] <top|bottom|left|right> <command...>" >&2; exit 2; }
+hold=() edge=
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --keep-open) hold=(rex_hold) ;;
+    *) [[ -z $edge ]] || break; edge=$1 ;;
+  esac
+  shift
+done
+[[ -n $edge && $# -ge 1 ]] || usage
+if [[ $# -eq 1 ]]; then cmd=$1; else printf -v cmd '%q ' "$@"; fi
+label=${1%% *}
+# +m: no job control, or the shell takes over the terminal and, when it execs a simple command,
+# never gives it back, which suspends rex_hold and kills the pane.
+rex_pinned_pane "$edge" "$PWD" "${label##*/}" "${hold[@]}" "${SHELL:-zsh}" +m -ic "$cmd"

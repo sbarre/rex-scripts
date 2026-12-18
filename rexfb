@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# rexfb [dir] — browse files under dir (default $PWD) in a full-height pane on the right edge of the
+# current Rex tab: fzf list, preview (top 60%) via glow for markdown, bat otherwise.
+# Enter opens the file fullscreen in the same viewer; quitting it returns to the list.
+set -euo pipefail
+self=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
+
+# Internal modes: --browse runs the browser inside the new pane; fzf calls back --preview / --open FILE.
+case ${1:-} in
+  --preview|--open)
+    w=$(tput cols) # inside the preview, fzf sets COLUMNS to the preview width, which tput honours
+    case "$2" in
+      *.md|*.MD|*.markdown|*.mdx)
+        if [[ $1 == --open ]]; then glow -p -w "$w" "$2"; else glow -s dark -w "$w" "$2"; fi ;;
+      *)
+        if [[ $1 == --open ]]; then bat --paging=always --terminal-width="$w" "$2"
+        else bat --color=always --style=numbers --paging=never --terminal-width="$w" "$2"; fi ;;
+    esac
+    exit ;;
+  --browse)
+    q=$(printf %q "$self")
+    fd --type f --follow | fzf \
+      --preview "$q --preview {}" \
+      --preview-window 'up,60%' \
+      --bind "enter:execute($q --open {})"
+    exit ;;
+esac
+
+source "$(dirname "$self")/lib/rex.sh"
+rex_require
+
+dir=$(cd "${1:-.}" 2>/dev/null && pwd) || { echo "rexfb: not a directory: $1" >&2; exit 1; }
+rex_right "$dir" files "$self" --browse

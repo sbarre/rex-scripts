@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# rextree <branch> — open a new Rex tab in the branch's worktree, creating the worktree
+# (and the branch, if it doesn't exist locally or on a remote) with wt first.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib/rex.sh"
+rex_require
+
+[[ $# -eq 1 ]] || { echo "usage: rextree <branch>" >&2; exit 2; }
+b=$1
+
+create=()
+[[ -n $(git for-each-ref --format=x "refs/heads/$b" "refs/remotes/*/$b") ]] || create=(--create)
+
+# --no-cd: this script can't cd its caller; the new tab starts in the worktree instead.
+path=$(wt switch "${create[@]}" --no-cd --format json "$b" | jq -r .path)
+rex window new -s "$REX_BLOCK" -c "$path" "$b" >/dev/null

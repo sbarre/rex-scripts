@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# rexdiff [git diff args...] — show a git diff in a full-height pane on the right edge of the current Rex tab.
+# With no args: uncommitted changes vs HEAD if there are any, otherwise this branch's
+# changes since it left the default branch (git diff main...HEAD).
+# Any args go straight to git diff, e.g. rexdiff --staged, rexdiff main, rexdiff HEAD~3 -- src/
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib/rex.sh"
+rex_require
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "rexdiff: not in a git repository" >&2; exit 1; }
+
+# git diff ignores untracked files. Mark them intent-to-add in a throwaway copy of the
+# index so they show as new files, leaving the real index (your staging) untouched.
+real_index=$(git rev-parse --git-path index)  # before GIT_INDEX_FILE is set, or git reports the temp one
+export GIT_INDEX_FILE; GIT_INDEX_FILE=$(mktemp "${TMPDIR:-/tmp}/rexdiff-index.XXXXXX")
+trap 'rm -f "$GIT_INDEX_FILE"' EXIT
+cp "$real_index" "$GIT_INDEX_FILE" 2>/dev/null || rm -f "$GIT_INDEX_FILE"  # no index yet: git starts an empty one
+git ls-files --others --exclude-standard -z |
+  git -c advice.addEmptyPathspec=false add --intent-to-add --pathspec-from-file=- --pathspec-file-nul
+
+args=("$@")
+if [[ $# -eq 0 ]]; then
+  if ! git diff --quiet HEAD; then
+    args=(HEAD)
+  else
+    base=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null || true); base=${base#origin/}
+    [[ -n $base ]] || { git rev-parse -q --verify refs/heads/main >/dev/null && base=main || base=master; }
+    [[ $(git branch --show-current) != "$base" ]] || { echo "rexdiff: no uncommitted changes on $base"; exit 0; }
+    args=("$base...HEAD")
+  fi
+fi
+
+# Don't open an empty pane; exit 1 means "has differences", anything else is a git error.
+rc=0; git diff --quiet "${args[@]}" || rc=$?
+((rc != 0)) || { echo "rexdiff: no differences for git diff ${args[*]}"; exit 0; }
+((rc == 1)) || exit "$rc"
+
+# A pager that quits on short output (less -F) would close the pane instantly; keep it open.
+# The pane takes over the temp index and deletes it when the diff is closed.
+# shortcut: if the pane is killed instead of quit, the temp index is left in $TMPDIR (the OS clears it).
+rex_right "$PWD" diff env LESS=-R DELTA_PAGER="less -R" GIT_INDEX_FILE="$GIT_INDEX_FILE" \
+  sh -c 'git diff "$@"; rm -f "$GIT_INDEX_FILE"' sh "${args[@]}"
+trap - EXIT
