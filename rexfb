@@ -3,7 +3,7 @@
 # current Rex tab: fzf list, preview (top 60%) via glow for markdown, bat otherwise.
 # Enter opens the file fullscreen in the same viewer; quitting it returns to the list.
 set -euo pipefail
-self=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
+self=$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
 
 # Internal modes: --browse runs the browser inside the new pane; fzf calls back --preview / --open FILE.
 case ${1:-} in
@@ -28,6 +28,8 @@ esac
 
 source "$(dirname "$self")/lib/rex.sh"
 rex_require
+# Check here: if one is missing, the pane fails and closes before you can read the error.
+rex_require_deps fd fzf bat glow
 
-dir=$(cd "${1:-.}" 2>/dev/null && pwd) || { echo "rexfb: not a directory: $1" >&2; exit 1; }
+dir=$(rex_resolve_dir "${1:-.}")
 rex_right "$dir" files "$self" --browse

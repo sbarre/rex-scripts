@@ -23,4 +23,4 @@ if [[ $# -eq 1 ]]; then cmd=$1; else printf -v cmd '%q ' "$@"; fi
 label=${1%% *}
 # +m: no job control, or the shell takes over the terminal and, when it execs a simple command,
 # never gives it back, which suspends rex_hold and kills the pane.
-rex_pinned_pane "$edge" "$PWD" "${label##*/}" "${hold[@]}" "${SHELL:-zsh}" +m -ic "$cmd"
+rex_pinned_pane "$edge" "$PWD" "${label##*/}" ${hold[@]+"${hold[@]}"} "${SHELL:-zsh}" +m -ic "$cmd"

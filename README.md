@@ -68,7 +68,9 @@ These are the shared helpers the scripts source. You can use them in your own sc
 
 | Function | What it does |
 |---|---|
-| `rex_require` | Exits unless running inside a Rex pane |
+| `rex_require` | Exits unless running inside a Rex pane, with `rex` and `jq` installed |
+| `rex_require_deps <dep...>` | Exits unless every dep (a command name or a path to an executable) is installed, and lists the missing ones |
+| `rex_resolve_dir <dir>` | Prints the absolute path of a directory, or exits if it isn't one. Safe when `CDPATH` is set |
 | `rex_pinned_pane <edge> <dir> <label> <command...>` | Runs a command in a pane along a whole edge of the tab |
 | `rex_right <dir> <label> <command...>` | `rex_pinned_pane` on the right edge |
 | `rex_hold <command...>` | Runs a command, then waits for Esc before the pane closes |

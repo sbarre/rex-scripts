@@ -4,6 +4,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/rex.sh"
 rex_require
+rex_require_deps git wt
 
 [[ $# -eq 1 ]] || { echo "usage: rextree <branch>" >&2; exit 2; }
 b=$1
@@ -12,5 +13,5 @@ create=()
 [[ -n $(git for-each-ref --format=x "refs/heads/$b" "refs/remotes/*/$b") ]] || create=(--create)
 
 # --no-cd: this script can't cd its caller; the new tab starts in the worktree instead.
-path=$(wt switch "${create[@]}" --no-cd --format json "$b" | jq -r .path)
+path=$(wt switch ${create[@]+"${create[@]}"} --no-cd --format json "$b" | jq -r .path)
 rex window new -s "$REX_BLOCK" -c "$path" "$b" >/dev/null

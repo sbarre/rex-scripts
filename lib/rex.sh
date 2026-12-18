@@ -1,11 +1,36 @@
 # lib/rex.sh — shared Rex helpers for the rex* scripts.
 # Source it from a script with:  source "$(dirname "${BASH_SOURCE[0]}")/lib/rex.sh"
+# Keep this and the scripts compatible with macOS /bin/bash 3.2, which `env bash` often finds.
+# Under set -u, bash 3.2 fails on an empty array, so expand any that may be empty as ${a[@]+"${a[@]}"}.
 
-_rex_lib=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rex.sh
+# cd prints the path when it finds a directory through CDPATH, so clear CDPATH in any $(cd ... && pwd).
+_rex_lib=$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rex.sh
 
-# rex_require: exit unless running inside a Rex pane.
+# rex_require_deps <dep...>: exit unless every dep is installed. A dep is a command name on PATH
+# or a path to an executable.
+rex_require_deps() {
+  local dep missing=()
+  for dep in "$@"; do
+    if [[ $dep == */* ]]; then
+      [[ -x $dep ]] || missing+=("$dep")
+    else
+      command -v "$dep" >/dev/null 2>&1 || missing+=("$dep")
+    fi
+  done
+  [[ ${#missing[@]} -eq 0 ]] || { echo "${0##*/}: missing required commands: ${missing[*]}" >&2; exit 1; }
+}
+
+# rex_require: exit unless running inside a Rex pane, with rex and jq installed.
 rex_require() {
   [[ -n ${REX_BLOCK:-} ]] || { echo "${0##*/}: not running inside a Rex pane" >&2; exit 1; }
+  rex_require_deps rex jq
+}
+
+# rex_resolve_dir <dir>: print the absolute path of <dir>, or exit if it isn't a directory.
+# Call it as dir=$(rex_resolve_dir ...) under set -e, because the exit only ends the $(...) subshell.
+rex_resolve_dir() {
+  [[ -d $1 ]] || { echo "${0##*/}: not a directory: $1" >&2; exit 1; }
+  (CDPATH= cd -- "$1" && pwd)
 }
 
 # rex_pinned_pane <top|bottom|left|right> <dir> <label> <command...>: run a command in a

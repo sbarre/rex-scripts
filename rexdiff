@@ -6,6 +6,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/rex.sh"
 rex_require
+rex_require_deps git
 
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "rexdiff: not in a git repository" >&2; exit 1; }
 
