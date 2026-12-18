@@ -74,3 +74,11 @@ These are the shared helpers the scripts source. You can use them in your own sc
 | `rex_pinned_pane <edge> <dir> <label> <command...>` | Runs a command in a pane along a whole edge of the tab |
 | `rex_right <dir> <label> <command...>` | `rex_pinned_pane` on the right edge |
 | `rex_hold <command...>` | Runs a command, then waits for Esc before the pane closes |
+
+## Tests
+
+```sh
+lib/rex_tests.sh
+```
+
+Runs every script against a stub `rex` and `wt`, so no panes or tabs open, under both macOS `/bin/bash` 3.2 and the `bash` on your `PATH`. Pass bash paths as arguments to choose others.
